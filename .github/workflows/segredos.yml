@@ -1,0 +1,39 @@
+name: Segredos no codigo (Gitleaks)
+
+# Procura chave, token ou senha esquecidos no codigo a cada pedido de mudanca
+# e a cada envio na main. Usa o .gitleaks.toml e o .gitleaksignore do
+# repositorio (falsos positivos ja conferidos em 26/11/2026).
+#
+# O repositorio e publico, entao esta esteira NAO comenta no pedido, NAO gera
+# resumo e NAO publica relatorio: o relatorio mostraria o valor do segredo.
+# O resultado fica so no verde/vermelho da verificacao.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: segredos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: .gitleaks.toml
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_SUMMARY: "false"
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
